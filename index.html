@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KID'S BOX LEVEL 2 - MASTER APP</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+        
+        body { 
+            font-family: 'Nunito', sans-serif; 
+            background-color: #f0fdf4; 
+            background-image: radial-gradient(#dcfce7 2px, transparent 2px);
+            background-size: 30px 30px;
+        }
+        
+        .card-shadow { box-shadow: 6px 6px 0px 0px #1f2937; }
+        .card-shadow-sm { box-shadow: 4px 4px 0px 0px #1f2937; }
+        .btn-bounce { transition: transform 0.15s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-bounce:active { transform: translate(4px, 4px); box-shadow: 2px 2px 0px 0px #1f2937; }
+        .btn-bounce:hover { transform: translateY(-4px); }
+        
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes pulse-ring {
+            0% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.8); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+        .animate-pulse-ring { animation: pulse-ring 2s infinite; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const MOCK_VOCAB = [
+            { word: "one", emoji: "1️⃣", vi: "số một" }, { word: "two", emoji: "2️⃣", vi: "số hai" },
+            { word: "three", emoji: "3️⃣", vi: "số ba" }, { word: "four", emoji: "4️⃣", vi: "số bốn" },
+            { word: "red", emoji: "🔴", vi: "màu đỏ" }, { word: "blue", emoji: "🔵", vi: "màu xanh dương" },
+            { word: "green", emoji: "🟢", vi: "màu xanh lá" }, { word: "yellow", emoji: "🟡", vi: "màu vàng" },
+            { word: "book", emoji: "📖", vi: "quyển sách" }, { word: "pen", emoji: "🖊️", vi: "cái bút" },
+            { word: "desk", emoji: "🪑", vi: "bàn học" }, { word: "chair", emoji: "🪑", vi: "cái ghế" },
+            { word: "apple", emoji: "🍎", vi: "quả táo" }, { word: "banana", emoji: "🍌", vi: "quả chuối" },
+            { word: "cat", emoji: "🐱", vi: "con mèo" }, { word: "dog", emoji: "🐶", vi: "con chó" }
+        ];
+
+        const SENTENCES_POOL = [
+            { en: "Hello, what is your name?", vi: "Xin chào, tên bạn là gì?" },
+            { en: "My name is Peter.", vi: "Tên tôi là Peter." },
+            { en: "What color is it?", vi: "Nó là màu gì?" },
+            { en: "It is a red book.", vi: "Nó là một quyển sách màu đỏ." },
+            { en: "I have two pens.", vi: "Tôi có hai cái bút." },
+            { en: "How old are you?", vi: "Bạn bao nhiêu tuổi?" },
+            { en: "I am seven years old.", vi: "Tôi bảy tuổi." }
+        ];
+
+        const db = {
+            units: Array.from({ length: 13 }, (_, i) => {
+                const titles = ["HELLO AGAIN", "BACK TO SCHOOL", "PLAY TIME", "AT HOME", "MEET MY FAMILY", "DINNER TIME", "AT THE FARM", "MY TOWN", "OUR CLOTHES", "OUR HOBBIES", "MY BIRTHDAY", "ON HOLIDAY", "JOBS"];
+                const colors = ["bg-blue-500", "bg-pink-500", "bg-yellow-400 text-gray-900", "bg-green-500", "bg-indigo-500", "bg-red-500", "bg-teal-500", "bg-orange-500", "bg-purple-500", "bg-cyan-500", "bg-rose-500", "bg-emerald-500", "bg-sky-500"];
+                
+                const shuffledVocab = [...MOCK_VOCAB].sort(() => 0.5 - Math.random());
+                const unitVocab = shuffledVocab.slice(0, 8); // 8 words per unit
+                const unitSentences = [...SENTENCES_POOL].sort(() => 0.5 - Math.random()).slice(0, 4); // 4 sentences
+
+                // Add reading passage with questions for the test engine
+                const readingComprehension = { 
+                    title: `Story of Unit ${i+1}`, 
+                    text: `Hello friends. Today we learn about Unit ${i+1}. It is very fun. I like playing games and learning new words. I have a red book and two blue pens.`, 
+                    vi: `Xin chào các bạn. Hôm nay chúng ta học Bài ${i+1}. Nó rất vui. Mình thích chơi trò chơi và học từ mới. Mình có một quyển sách màu đỏ và hai cái bút màu xanh dương.`,
+                    questions: [
+                        { prompt: "What do we learn about today?", options: [`Unit ${i+1}`, "Math", "Science", "Music"], correct: `Unit ${i+1}` },
+                        { prompt: "Is it fun?", options: ["Yes, it is.", "No, it isn't.", "I don't know.", "Maybe."], correct: "Yes, it is." },
+                        { prompt: "What do I have?", options: ["A red book", "A dog", "A cat", "A yellow apple"], correct: "A red book" }
+                    ]
+                };
+
+                return {
+                    id: i + 1, title: titles[i], color: colors[i],
+                    vocab: unitVocab, sentences: unitSentences, reading: readingComprehension
+                };
+            })
+        };
+
+        const SHOP_ITEMS = [
+            { id: 'badge1', name: 'Ngôi sao nhỏ', icon: '⭐', price: 50, color: 'bg-yellow-200' },
+            { id: 'badge2', name: 'Tên lửa', icon: '🚀', price: 100, color: 'bg-blue-200' },
+            { id: 'badge3', name: 'Vương miện', icon: '👑', price: 200, color: 'bg-purple-200' },
+            { id: 'badge4', name: 'Cúp vàng', icon: '🏆', price: 500, color: 'bg-yellow-400' },
+        ];
+
+        if ('speechSynthesis' in window) { window.speechSynthesis.getVoices(); }
+
+        const speak = (text) => {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US'; 
+                const voices = window.speechSynthesis.getVoices();
+                const usVoice = voices.find(v => v.name.includes('Google US English')) 
+                             || voices.find(v => v.lang === 'en-US' && v.name.includes('Samantha')) 
+                             || voices.find(v => v.lang === 'en-US');
+                if (usVoice) utterance.voice = usVoice;
+                utterance.rate = 0.85; 
+                window.speechSynthesis.speak(utterance);
+            }
+        };
+
+        const shuffleArray = (array) => {
+            let newArr = [...array];
+            for (let i = newArr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [newArr[i], newArr[j]] = [newArr[j], newArr[i]];
+            }
+            return newArr;
+        };
+
+        const fillToQuantity = (array, quantity) => {
+            let result = [];
+            while(result.length < quantity) result = result.concat(shuffleArray(array));
+            return result.slice(0, quantity);
+        };
+
+        const getWrongOptions = (correctItem, allItems, count = 3) => {
+            const wrongItems = allItems.filter(item => item.word !== correctItem.word);
+            return shuffleArray(wrongItems).slice(0, count);
+        };
+
+        const CustomModal = ({ isOpen, message, onClose, type = 'error' }) => {
+            if (!isOpen) return null;
+            return (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4 backdrop-blur-sm">
+                    <div className="bg-white p-8 rounded-[2rem] border-4 border-gray-800 card-shadow max-w-sm w-full text-center animate-[bounce_0.3s_ease-out]">
+                        <div className={`text-6xl mb-4 ${type === 'error' ? 'text-red-500' : 'text-blue-500'}`}>
+                            {type === 'error' ? <i className="fas fa-exclamation-circle"></i> : <i className="fas fa-info-circle"></i>}
+                        </div>
+                        <p className="text-2xl font-bold text-gray-800 mb-8">{message}</p>
+                        <button onClick={onClose} className="w-full py-4 bg-blue-500 text-white font-black text-xl rounded-2xl border-4 border-gray-800 card-shadow-sm btn-bounce">
+                            Đã hiểu
+                        </button>
+                    </div>
+                </div>
+            );
+        };
+
+        const TestGenerators = {
+            generate20Questions: (unit) => {
+                let questions = [];
+                const vocab = unit.vocab;
+                const sentences = unit.sentences;
+
+                // 1. NHẬN BIẾT (Knowledge) - 8 Câu
+                // 4 câu: Nghe âm thanh -> Chọn hình (Kỹ năng: Nghe)
+                fillToQuantity(vocab, 4).forEach(target => {
+                    const wrong = getWrongOptions(target, vocab, 3);
+                    questions.push({
+                        type: 'mcq_image', level: 'Nhận biết', promptText: 'Nghe và chọn hình đúng', promptAudio: target.word,
+                        correct: target.emoji, options: shuffleArray([target, ...wrong]).map(o => o.emoji),
+                        explanation: `Bạn vừa nghe từ "${target.word}" (nghĩa là: ${target.vi}), tương ứng với hình ${target.emoji}.`
+                    });
+                });
+                // 4 câu: Nhìn hình -> Chọn từ tiếng Anh (Kỹ năng: Đọc)
+                fillToQuantity(vocab, 4).forEach(target => {
+                    const wrong = getWrongOptions(target, vocab, 3);
+                    questions.push({
+                        type: 'mcq', level: 'Nhận biết', prompt: target.emoji, promptVi: target.vi,
+                        correct: target.word, options: shuffleArray([target, ...wrong]).map(o => o.word),
+                        explanation: `Hình ${target.emoji} nghĩa là "${target.vi}", tiếng Anh là "${target.word}".`
+                    });
+                });
+
+                // 2. THÔNG HIỂU (Comprehension) - 8 Câu
+                // 2 câu: Ghép nối 4 cặp Anh - Việt (Kỹ năng: Đọc hiểu từ vựng)
+                for(let i=0; i<2; i++) {
+                    const pool = shuffleArray([...vocab]).slice(0, 4);
+                    const pairs = pool.map((v, idx) => ({ id: idx, left: v.word, right: v.vi }));
+                    questions.push({
+                        type: 'match', level: 'Thông hiểu', prompt: 'Ghép từ tiếng Anh với nghĩa tiếng Việt tương ứng',
+                        pairs: pairs, leftItems: shuffleArray(pairs.map(p => ({ id: p.id, text: p.left }))), rightItems: shuffleArray(pairs.map(p => ({ id: p.id, text: p.right }))),
+                        explanation: pool.map(p => `${p.word} = ${p.vi}`).join(", ") + "."
+                    });
+                }
+                // 3 câu: Điền khuyết mẫu câu (Kỹ năng: Đọc/Ngữ pháp)
+                fillToQuantity(sentences, 3).forEach(target => {
+                    const words = target.en.replace(/[.,?!]/g, '').split(' ');
+                    const candidates = words.filter(w => w.length > 1);
+                    const targetWord = candidates.length > 0 ? candidates[Math.floor(Math.random() * candidates.length)] : words[0];
+                    const maskedSentence = target.en.replace(targetWord, "____");
+                    const wrongOptions = ['is', 'are', 'do', 'have', 'red', 'book'].filter(w => w.toLowerCase() !== targetWord.toLowerCase());
+                    
+                    questions.push({
+                        type: 'mcq', level: 'Thông hiểu', prompt: target.vi, subPrompt: maskedSentence,
+                        correct: targetWord, options: shuffleArray([targetWord, ...shuffleArray(wrongOptions).slice(0, 3)]),
+                        explanation: `Từ cần điền là "${targetWord}". Câu hoàn chỉnh: "${target.en}".`
+                    });
+                });
+                // 3 câu: Đọc hiểu đoạn văn (Kỹ năng: Đọc hiểu)
+                unit.reading.questions.forEach(q => {
+                    questions.push({
+                        type: 'reading', level: 'Thông hiểu', prompt: q.prompt, text: unit.reading.text,
+                        correct: q.correct, options: shuffleArray([...q.options]),
+                        explanation: `Đáp án là "${q.correct}". Dựa vào nội dung đoạn văn bài học.`
+                    });
+                });
+
+                // 3. VẬN DỤNG (Application) - 4 Câu
+                // 2 câu: Sắp xếp câu (Kỹ năng: Viết/Ngữ pháp)
+                fillToQuantity(sentences, 2).forEach(target => {
+                    const words = target.en.split(' ');
+                    questions.push({
+                        type: 'order', level: 'Vận dụng', prompt: target.vi, subPrompt: 'Sắp xếp các từ thành câu đúng',
+                        correct: target.en, items: shuffleArray([...words]),
+                        explanation: `Câu hoàn chỉnh là: "${target.en}".`
+                    });
+                });
+                // 1 câu: Luyện nói (Kỹ năng: Nói)
+                const speakTarget = shuffleArray(vocab)[0];
+                questions.push({
+                    type: 'speak', level: 'Vận dụng', prompt: speakTarget.emoji, subPrompt: `Hãy đọc to: ${speakTarget.word}`,
+                    correct: speakTarget.word,
+                    explanation: `Hình ${speakTarget.emoji} đọc là "${speakTarget.word}".`
+                });
+                // 1 câu: Viết từ (Kỹ năng: Viết)
+                const typeTarget = shuffleArray(vocab)[1] || vocab[0];
+                questions.push({
+                    type: 'input', level: 'Vận dụng', prompt: typeTarget.emoji, subPrompt: `Gõ từ vựng tiếng Anh (${typeTarget.vi})`, promptAudio: typeTarget.word,
+                    correct: typeTarget.word,
+                    explanation: `Cách viết chính xác là "${typeTarget.word}".`
+                });
+
+                return questions; // Exact 20 questions
+            }
+        };
+
+        // (Rút gọn bớt generator để tập trung cho App chính, dùng chung logic với GameEngine hiện tại)
+        const GameGenerators = {
+            generateVocabMatch: (vocab, sentences) => fillToQuantity(vocab, 10).map(t => ({ type: 'mcq', prompt: t.emoji, promptVi: t.vi, correct: t.word, options: shuffleArray([t, ...getWrongOptions(t, vocab, 3)]).map(o => o.word), explanation: `Hình ${t.emoji} là "${t.word}".` })),
+            generateListenChoose: (vocab, sentences) => fillToQuantity(vocab, 10).map(t => ({ type: 'mcq_image', promptText: 'Nghe và chọn hình', promptAudio: t.word, correct: t.emoji, options: shuffleArray([t, ...getWrongOptions(t, vocab, 3)]).map(o => o.emoji), explanation: `Từ nghe được là "${t.word}".` })),
+            generateScramble: (vocab, sentences) => fillToQuantity(vocab, 10).map(t => ({ type: 'order', prompt: t.emoji, correct: t.word, items: shuffleArray(t.word.split('')), explanation: `Từ đúng là "${t.word}".` })),
+            generateSentenceBuilder: (vocab, sentences) => fillToQuantity(sentences, 10).map(t => ({ type: 'order', prompt: t.vi, correct: t.en, items: shuffleArray(t.en.split(' ')), explanation: `Câu đúng là "${t.en}".` })),
+            generateTypeWord: (vocab, sentences) => fillToQuantity(vocab, 10).map(t => ({ type: 'input', prompt: t.emoji, subPrompt: t.vi, correct: t.word, explanation: `Từ đúng là "${t.word}".` }))
+        };
+
+        const GAMES_LIST = [
+            { id: 1, name: 'Siêu Nhớ Từ', desc: 'Đoán từ tiếng Anh', icon: 'fa-eye', color: 'bg-purple-500', gen: GameGenerators.generateVocabMatch },
+            { id: 2, name: 'Tai Tinh Mắt Sáng', desc: 'Nghe chọn hình', icon: 'fa-headphones', color: 'bg-blue-500', gen: GameGenerators.generateListenChoose },
+            { id: 3, name: 'Ghép Chữ Cái', desc: 'Xếp chữ thành từ', icon: 'fa-font', color: 'bg-pink-500', gen: GameGenerators.generateScramble },
+            { id: 4, name: 'Kỹ Sư Lắp Câu', desc: 'Xếp từ thành câu', icon: 'fa-layer-group', color: 'bg-green-500', gen: GameGenerators.generateSentenceBuilder },
+            { id: 5, name: 'Gõ Phím Thần Tốc', desc: 'Gõ từ vựng', icon: 'fa-keyboard', color: 'bg-yellow-500', gen: GameGenerators.generateTypeWord }
+        ];
+
+        const MindmapTab = ({ unit }) => {
+            return (
+                <div className="bg-white p-6 sm:p-10 rounded-[2rem] border-4 border-gray-800 card-shadow overflow-x-auto">
+                    <div className="min-w-[700px] flex flex-col items-center relative py-4">
+                        {/* Root */}
+                        <div className="bg-yellow-400 text-blue-900 font-black text-3xl px-8 py-4 rounded-3xl border-4 border-gray-800 card-shadow z-10 text-center">
+                            Bài học: <br/> {unit.title}
+                        </div>
+                        
+                        {/* Trunk */}
+                        <div className="w-2 h-10 bg-gray-800 my-0 z-0"></div>
+                        
+                        {/* Horizontal Split Line */}
+                        <div className="w-3/4 border-t-8 border-gray-800 relative z-0 flex justify-between">
+                            <div className="w-2 h-10 bg-gray-800 -mt-2 ml-[-4px]"></div>
+                            <div className="w-2 h-10 bg-gray-800 -mt-2 mr-[-4px]"></div>
+                        </div>
+                        
+                        <div className="flex justify-between w-[80%] pt-0">
+                            {/* Left Branch - Vocab */}
+                            <div className="flex flex-col items-center w-[45%]">
+                                <div className="bg-pink-500 text-white font-black text-2xl px-6 py-3 rounded-2xl border-4 border-gray-800 card-shadow mb-6 text-center w-full">
+                                    <i className="fas fa-book-open"></i> TỪ VỰNG
+                                </div>
+                                <div className="flex flex-col gap-3 w-full">
+                                    {unit.vocab.map((v, i) => (
+                                        <div key={i} onClick={() => speak(v.word)} className="bg-pink-50 px-4 py-3 rounded-xl border-4 border-gray-800 flex items-center justify-between card-shadow-sm btn-bounce cursor-pointer group">
+                                            <div className="flex items-center gap-4">
+                                                <span className="text-4xl bg-white p-2 rounded-xl border-2 border-gray-300">{v.emoji}</span> 
+                                                <span className="font-black text-xl text-pink-900 group-hover:text-pink-600">{v.word}</span>
+                                            </div>
+                                            <span className="text-gray-500 font-bold">{v.vi}</span>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            {/* Right Branch - Sentences */}
+                            <div className="flex flex-col items-center w-[45%]">
+                                <div className="bg-green-500 text-white font-black text-2xl px-6 py-3 rounded-2xl border-4 border-gray-800 card-shadow mb-6 text-center w-full">
+                                    <i className="fas fa-comments"></i> MẪU CÂU
+                                </div>
+                                <div className="flex flex-col gap-4 w-full">
+                                    {unit.sentences.map((s, i) => (
+                                        <div key={i} onClick={() => speak(s.en)} className="bg-green-50 p-4 rounded-xl border-4 border-gray-800 card-shadow-sm btn-bounce cursor-pointer group">
+                                            <p className="font-black text-lg text-green-900 group-hover:text-green-600 mb-1">{s.en}</p>
+                                            <p className="font-bold text-sm text-gray-600 border-t-2 border-green-200 pt-2">{s.vi}</p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        const TestEngine = ({ unit, onComplete, onBack }) => {
+            const [questions, setQuestions] = React.useState([]);
+            const [currentIndex, setCurrentIndex] = React.useState(0);
+            const [score, setScore] = React.useState(0);
+            
+            const [selectedAnswer, setSelectedAnswer] = React.useState(null);
+            const [isChecking, setIsChecking] = React.useState(false);
+            const [feedback, setFeedback] = React.useState(null);
+
+            // State cho Matching (Ghép nối)
+            const [matchState, setMatchState] = React.useState({ left: null, right: null, matched: [] });
+            // State cho Order & Input
+            const [orderItems, setOrderItems] = React.useState([]);
+            const [orderSelectedIds, setOrderSelectedIds] = React.useState([]);
+            const [inputValue, setInputValue] = React.useState('');
+            const [isRecording, setIsRecording] = React.useState(false);
+            
+            const [modalMsg, setModalMsg] = React.useState("");
+
+            React.useEffect(() => {
+                const qs = TestGenerators.generate20Questions(unit);
+                setQuestions(qs);
+                setupQuestionState(qs[0]);
+            }, [unit]);
+
+            const setupQuestionState = (q) => {
+                setSelectedAnswer(null); setFeedback(null); setIsChecking(false); setInputValue('');
+                if (q && q.type === 'order') {
+                    setOrderItems(q.items.map((item, idx) => ({ id: idx, value: item })));
+                    setOrderSelectedIds([]);
+                }
+                if (q && q.type === 'match') {
+                    setMatchState({ left: null, right: null, matched: [] });
+                }
+            };
+
+            const submitAnswer = (userAnswer, isCorrect) => {
+                setIsChecking(true);
+                const q = questions[currentIndex];
+                if (isCorrect) {
+                    setScore(s => s + 5); // 5 điểm 1 câu -> Max 100
+                    speak("Excellent!");
+                    confetti({ particleCount: 50, spread: 40, origin: { y: 0.6 } });
+                } else { speak("Oh no"); }
+                setFeedback({ isCorrect, msg: q.explanation });
+            };
+
+            const handleNext = () => {
+                if (currentIndex + 1 < questions.length) {
+                    setCurrentIndex(c => c + 1);
+                    setupQuestionState(questions[currentIndex + 1]);
+                } else {
+                    onComplete(score);
+                }
+            };
+
+            // Handlers
+            const handleMCQ = (option) => { if(!isChecking) { setSelectedAnswer(option); submitAnswer(option, option === questions[currentIndex].correct); }};
+            const handleInputSubmit = () => { if(inputValue.trim() && !isChecking) { submitAnswer(inputValue, inputValue.toLowerCase().trim() === questions[currentIndex].correct.toLowerCase()); }};
+            const handleOrderAdd = (id) => { if(!isChecking && !orderSelectedIds.includes(id)) setOrderSelectedIds([...orderSelectedIds, id]); };
+            const handleOrderRemove = (id) => { if(!isChecking) setOrderSelectedIds(orderSelectedIds.filter(selectedId => selectedId !== id)); };
+            const handleCheckOrder = () => {
+                const selectedSequence = orderSelectedIds.map(id => orderItems.find(i => i.id === id).value).join(questions[currentIndex].correct.includes(' ') ? ' ' : '');
+                submitAnswer(selectedSequence, selectedSequence === questions[currentIndex].correct);
+            };
+            const handleVoiceRecord = () => {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) { setModalMsg("Trình duyệt không hỗ trợ thu âm. Vui lòng dùng Chrome."); return; }
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                recognition.onstart = () => { setIsRecording(true); setFeedback(null); };
+                recognition.onresult = (e) => {
+                    const transcript = e.results[0][0].transcript.toLowerCase().replace(/[.,?!]/g, "").trim();
+                    const target = questions[currentIndex].correct.toLowerCase().replace(/[.,?!]/g, "").trim();
+                    submitAnswer(transcript, transcript === target || transcript.includes(target));
+                };
+                recognition.onerror = () => submitAnswer("Error", false);
+                recognition.onend = () => setIsRecording(false);
+                recognition.start();
+            };
+
+            const handleMatchSelect = (side, item) => {
+                if(isChecking || matchState.matched.includes(item.id)) return;
+                const newState = { ...matchState, [side]: item };
+                setMatchState(newState);
+
+                if(newState.left && newState.right) {
+                    if(newState.left.id === newState.right.id) {
+                        speak("Correct");
+                        const newMatched = [...matchState.matched, newState.left.id];
+                        setMatchState({ left: null, right: null, matched: newMatched });
+                        if(newMatched.length === questions[currentIndex].pairs.length) {
+                            submitAnswer(true, true);
+                        }
+                    } else {
+                        speak("Try again");
+                        setMatchState({ ...newState, left: null, right: null });
+                        setModalMsg(`Ghép sai rồi: "${newState.left.text}" không đi với "${newState.right.text}". Hãy chọn lại nhé!`);
+                    }
+                }
+            };
+
+            if (questions.length === 0) return <div>Đang tạo đề thi...</div>;
+            const q = questions[currentIndex];
+            const progress = ((currentIndex) / questions.length) * 100;
+
+            return (
+                <div className="max-w-4xl mx-auto bg-white p-4 sm:p-8 rounded-[2rem] border-4 border-gray-800 card-shadow relative">
+                    <CustomModal isOpen={!!modalMsg} message={modalMsg} onClose={() => setModalMsg("")} type="error" />
+                    
+                    <div className="flex justify-between items-center mb-6">
+                        <button onClick={onBack} className="w-12 h-12 bg-gray-100 rounded-full border-2 border-gray-800 font-black hover:bg-gray-200"><i className="fas fa-times"></i></button>
+                        <div className="text-xl font-black text-red-900 bg-red-100 px-4 py-2 rounded-2xl border-2 border-red-300 shadow-inner">
+                            BÀI KIỂM TRA (Câu {currentIndex + 1}/20)
+                        </div>
+                        <div className="text-xl font-black text-yellow-600 bg-yellow-100 px-4 py-2 rounded-2xl border-2 border-yellow-400">
+                            Điểm: {score}
+                        </div>
+                    </div>
+
+                    <div className="w-full bg-gray-200 h-4 rounded-full mb-8 border-2 border-gray-800 overflow-hidden relative">
+                        <div className="h-full bg-blue-500 transition-all duration-500" style={{ width: `${progress}%` }}></div>
+                    </div>
+
+                    <div className="mb-8 text-center flex flex-col justify-center items-center relative bg-blue-50 p-6 rounded-3xl border-4 border-blue-200">
+                        {/* Difficulty Badge */}
+                        <div className="absolute -top-5 left-1/2 transform -translate-x-1/2 bg-yellow-400 text-yellow-900 px-6 py-1 rounded-full font-black border-4 border-gray-800 card-shadow-sm whitespace-nowrap">
+                            Mức độ: {q.level}
+                        </div>
+
+                        {q.promptAudio && (
+                            <button onClick={() => speak(q.promptAudio)} className="mb-4 mt-4 w-16 h-16 bg-blue-500 text-white rounded-full border-4 border-gray-800 text-2xl card-shadow-sm btn-bounce">
+                                <i className="fas fa-volume-up"></i>
+                            </button>
+                        )}
+                        
+                        {(q.type === 'mcq_image' || q.type === 'order') && <p className="text-xl font-bold text-gray-500 mb-2">{q.subPrompt || q.promptText}</p>}
+                        
+                        {q.type === 'reading' && (
+                            <div className="mb-4 bg-white p-4 rounded-xl border-2 border-gray-300 text-left text-lg font-bold text-gray-700">
+                                {q.text}
+                            </div>
+                        )}
+
+                        <div className={`${q.prompt && q.prompt.length > 20 ? 'text-3xl' : 'text-6xl'} font-black text-blue-900 drop-shadow-md`}>
+                            {q.prompt}
+                        </div>
+                        {q.subPrompt && q.type !== 'order' && <div className="text-3xl font-bold text-blue-600 mt-4">{q.subPrompt}</div>}
+                    </div>
+
+                    <div className="min-h-[250px]">
+                        {/* MCQ Types (including Reading) */}
+                        {(q.type === 'mcq' || q.type === 'mcq_image' || q.type === 'reading') && (
+                            <div className="grid grid-cols-2 gap-4">
+                                {q.options.map((opt, i) => {
+                                    let btnClass = "bg-white border-4 border-gray-800 text-gray-800 hover:bg-gray-50";
+                                    if (isChecking) {
+                                        if (opt === q.correct) btnClass = "bg-green-400 border-4 border-gray-800 text-white";
+                                        else if (opt === selectedAnswer) btnClass = "bg-red-400 border-4 border-gray-800 text-white";
+                                        else btnClass = "bg-gray-200 border-4 border-gray-400 text-gray-400 opacity-50";
+                                    }
+                                    return (
+                                        <button key={i} onClick={() => handleMCQ(opt)} disabled={isChecking}
+                                            className={`p-4 rounded-2xl font-black ${q.type === 'mcq_image' ? 'text-6xl' : 'text-xl'} card-shadow-sm btn-bounce transition-colors ${btnClass}`}>
+                                            {opt}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
+
+                        {/* Matching Type */}
+                        {q.type === 'match' && (
+                            <div className="flex justify-between gap-4 max-w-3xl mx-auto">
+                                <div className="flex flex-col gap-3 w-1/2">
+                                    {q.leftItems.map((item, idx) => {
+                                        const isMatched = matchState.matched.includes(item.id);
+                                        const isSelected = matchState.left && matchState.left.id === item.id;
+                                        return (
+                                            <button key={`l-${idx}`} onClick={() => handleMatchSelect('left', item)} disabled={isChecking || isMatched}
+                                                className={`p-4 border-4 rounded-2xl text-xl font-bold btn-bounce transition
+                                                ${isMatched ? 'bg-green-100 border-green-300 text-green-500 opacity-50 shadow-none' : 
+                                                  isSelected ? 'bg-yellow-300 border-gray-800 card-shadow-sm' : 'bg-white border-gray-800 card-shadow-sm hover:bg-gray-50'}`}>
+                                                {item.text}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                                <div className="flex flex-col gap-3 w-1/2">
+                                    {q.rightItems.map((item, idx) => {
+                                        const isMatched = matchState.matched.includes(item.id);
+                                        const isSelected = matchState.right && matchState.right.id === item.id;
+                                        return (
+                                            <button key={`r-${idx}`} onClick={() => handleMatchSelect('right', item)} disabled={isChecking || isMatched}
+                                                className={`p-4 border-4 rounded-2xl text-xl font-bold btn-bounce transition
+                                                ${isMatched ? 'bg-green-100 border-green-300 text-green-500 opacity-50 shadow-none' : 
+                                                  isSelected ? 'bg-blue-300 border-gray-800 card-shadow-sm' : 'bg-white border-gray-800 card-shadow-sm hover:bg-gray-50'}`}>
+                                                {item.text}
+                                            </button>
+                                        );
+                                    })}
+                                </div>
+                            </div>
+                        )}
+
+                        {/* Order Type */}
+                        {q.type === 'order' && (
+                            <div className="flex flex-col items-center gap-6">
+                                <div className="flex flex-wrap gap-2 justify-center min-h-[60px] p-4 bg-gray-50 w-full rounded-2xl border-4 border-dashed border-gray-300">
+                                    {orderSelectedIds.map(id => {
+                                        const i = orderItems.find(item => item.id === id);
+                                        return <button key={i.id} onClick={() => handleOrderRemove(i.id)} disabled={isChecking} className="px-4 py-2 bg-blue-500 text-white font-black text-2xl rounded-xl border-2 border-gray-800 btn-bounce">{i.value}</button>
+                                    })}
+                                </div>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    {orderItems.map(i => {
+                                        const isSelected = orderSelectedIds.includes(i.id);
+                                        return (
+                                            <button key={`src-${i.id}`} onClick={() => handleOrderAdd(i.id)} disabled={isChecking || isSelected}
+                                                className={`px-4 py-2 font-black text-2xl rounded-xl border-2 border-gray-800 btn-bounce ${isSelected ? 'bg-gray-200 text-transparent border-gray-300 shadow-none' : 'bg-white text-gray-800 card-shadow-sm'}`}>{i.value}</button>
+                                        );
+                                    })}
+                                </div>
+                                {!isChecking && <button onClick={handleCheckOrder} className="mt-4 px-8 py-3 bg-green-500 text-white font-black text-xl rounded-2xl border-4 border-gray-800 card-shadow btn-bounce">Kiểm Tra</button>}
+                            </div>
+                        )}
+
+                        {/* Input Type */}
+                        {q.type === 'input' && (
+                            <div className="flex flex-col items-center gap-4 max-w-md mx-auto">
+                                <input type="text" value={inputValue} onChange={(e) => setInputValue(e.target.value)} disabled={isChecking}
+                                    placeholder="Gõ từ tiếng Anh..." autoFocus className="w-full p-4 text-center text-3xl font-black bg-gray-50 border-4 border-gray-800 rounded-2xl focus:outline-none focus:border-blue-500" />
+                                {!isChecking && <button onClick={handleInputSubmit} className="w-full py-4 bg-blue-500 text-white font-black text-2xl rounded-2xl border-4 border-gray-800 card-shadow btn-bounce">Xác Nhận</button>}
+                            </div>
+                        )}
+
+                        {/* Speak Type */}
+                        {q.type === 'speak' && (
+                            <div className="flex flex-col items-center gap-4">
+                                <button onClick={handleVoiceRecord} disabled={isChecking || isRecording}
+                                    className={`w-32 h-32 rounded-full border-4 border-gray-800 flex items-center justify-center card-shadow transition-all
+                                    ${isRecording ? 'bg-red-500 text-white animate-pulse-ring scale-110' : 'bg-pink-500 text-white hover:bg-pink-600 btn-bounce'}
+                                    ${isChecking && 'opacity-50'}`}>
+                                    <i className="fas fa-microphone text-6xl"></i>
+                                </button>
+                                <p className="font-bold text-gray-500 text-xl">{isRecording ? "Đang nghe..." : "Nhấn Micro và đọc to"}</p>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Feedback */}
+                    {feedback && (
+                        <div className={`mt-8 p-6 rounded-3xl border-4 border-gray-800 card-shadow animate-[bounce_0.5s_ease-out] ${feedback.isCorrect ? 'bg-green-100' : 'bg-red-100'}`}>
+                            <h3 className={`text-2xl font-black mb-2 flex items-center gap-2 ${feedback.isCorrect ? 'text-green-700' : 'text-red-700'}`}>
+                                {feedback.isCorrect ? <><i className="fas fa-check-circle"></i> Chính xác!</> : <><i className="fas fa-times-circle"></i> Chưa đúng!</>}
+                            </h3>
+                            <p className="text-lg font-bold text-gray-700 mb-6">{feedback.msg}</p>
+                            <button onClick={handleNext} autoFocus className={`w-full py-4 text-white font-black text-2xl rounded-2xl border-4 border-gray-800 card-shadow-sm btn-bounce ${feedback.isCorrect ? 'bg-green-500' : 'bg-red-500'}`}>
+                                {currentIndex + 1 < questions.length ? 'Câu Tiếp Theo' : 'Xem Điểm Thi'} <i className="fas fa-arrow-right ml-2"></i>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const GameEngine = ({ game, unit, onBack, onComplete }) => {
+            // (Phiên bản thu gọn tương tự TestEngine để chơi Game)
+            const [questions, setQuestions] = React.useState([]);
+            const [currentIndex, setCurrentIndex] = React.useState(0);
+            const [score, setScore] = React.useState(0);
+            const [selectedAnswer, setSelectedAnswer] = React.useState(null);
+            const [isChecking, setIsChecking] = React.useState(false);
+            const [feedback, setFeedback] = React.useState(null);
+            const [orderItems, setOrderItems] = React.useState([]);
+            const [orderSelectedIds, setOrderSelectedIds] = React.useState([]);
+            const [inputValue, setInputValue] = React.useState('');
+            const [modalMsg, setModalMsg] = React.useState("");
+
+            React.useEffect(() => {
+                const qs = game.gen(unit.vocab, unit.sentences);
+                setQuestions(qs);
+                setupState(qs[0]);
+            }, [game, unit]);
+
+            const setupState = (q) => {
+                setSelectedAnswer(null); setFeedback(null); setIsChecking(false); setInputValue('');
+                if (q && q.type === 'order') {
+                    setOrderItems(q.items.map((item, idx) => ({ id: idx, value: item })));
+                    setOrderSelectedIds([]);
+                }
+            };
+
+            const submit = (ans, isCorrect) => {
+                setIsChecking(true);
+                if (isCorrect) { setScore(s => s + 10); speak("Correct!"); confetti({ particleCount: 50, spread: 40, origin: { y: 0.6 } }); }
+                else { speak("Oh no"); }
+                setFeedback({ isCorrect, msg: questions[currentIndex].explanation });
+            };
+
+            const handleNext = () => {
+                if (currentIndex + 1 < questions.length) { setCurrentIndex(c => c + 1); setupState(questions[currentIndex + 1]); }
+                else onComplete(score);
+            };
+
+            if (questions.length === 0) return <div>Đang tải...</div>;
+            const q = questions[currentIndex];
+
+            return (
+                <div className="max-w-3xl mx-auto bg-white p-8 rounded-[2rem] border-4 border-gray-800 card-shadow">
+                    <CustomModal isOpen={!!modalMsg} message={modalMsg} onClose={() => setModalMsg("")} />
+                    <div className="flex justify-between items-center mb-6">
+                        <button onClick={onBack} className="w-12 h-12 bg-gray-100 rounded-full border-2 border-gray-800 font-black"><i className="fas fa-times"></i></button>
+                        <div className="text-xl font-black text-blue-900 bg-blue-100 px-4 py-2 rounded-2xl border-2 border-blue-300">{game.name}</div>
+                        <div className="text-xl font-black text-yellow-600 bg-yellow-100 px-4 py-2 rounded-2xl border-2 border-yellow-400"><i className="fas fa-star"></i> {score}</div>
+                    </div>
+                    <div className="w-full bg-gray-200 h-4 rounded-full mb-8 border-2 border-gray-800 overflow-hidden">
+                        <div className="h-full bg-green-500 transition-all" style={{ width: `${(currentIndex / questions.length) * 100}%` }}></div>
+                    </div>
+                    
+                    <div className="mb-8 text-center flex flex-col justify-center items-center">
+                        {q.promptAudio && <button onClick={() => speak(q.promptAudio)} className="mb-4 w-16 h-16 bg-blue-500 text-white rounded-full border-4 border-gray-800 text-2xl btn-bounce"><i className="fas fa-volume-up"></i></button>}
+                        <div className="text-6xl font-black text-blue-900 drop-shadow-md mb-2">{q.prompt}</div>
+                        {q.subPrompt && <div className="text-3xl font-bold text-gray-600 mb-4">{q.subPrompt}</div>}
+                    </div>
+
+                    <div className="min-h-[200px]">
+                        {(q.type === 'mcq' || q.type === 'mcq_image') && (
+                            <div className="grid grid-cols-2 gap-4">
+                                {q.options.map((opt, i) => (
+                                    <button key={i} onClick={() => { if(!isChecking) submit(opt, opt === q.correct); }} disabled={isChecking}
+                                        className={`p-4 rounded-2xl font-black ${q.type === 'mcq_image' ? 'text-6xl' : 'text-2xl'} border-4 border-gray-800 btn-bounce ${isChecking ? (opt === q.correct ? 'bg-green-400 text-white' : 'bg-gray-200 text-gray-400') : 'bg-white hover:bg-gray-50'}`}>{opt}</button>
+                                ))}
+                            </div>
+                        )}
+                        {q.type === 'order' && (
+                            <div className="flex flex-col items-center gap-6">
+                                <div className="flex flex-wrap gap-2 justify-center min-h-[60px] p-4 bg-gray-50 w-full rounded-2xl border-4 border-dashed border-gray-300">
+                                    {orderSelectedIds.map(id => {
+                                        const i = orderItems.find(item => item.id === id);
+                                        return <button key={i.id} onClick={() => {if(!isChecking) setOrderSelectedIds(prev => prev.filter(selectedId => selectedId !== i.id))}} className="px-4 py-2 bg-blue-500 text-white font-black text-2xl rounded-xl border-2 border-gray-800 btn-bounce">{i.value}</button>
+                                    })}
+                                </div>
+                                <div className="flex flex-wrap gap-2 justify-center">
+                                    {orderItems.map(i => {
+                                        const isSelected = orderSelectedIds.includes(i.id);
+                                        return <button key={`src-${i.id}`} onClick={() => {if(!isChecking && !isSelected) setOrderSelectedIds([...orderSelectedIds, i.id])}} disabled={isChecking || isSelected} className={`px-4 py-2 font-black text-2xl rounded-xl border-2 border-gray-800 btn-bounce ${isSelected ? 'bg-gray-200 text-transparent border-gray-300 shadow-none' : 'bg-white text-gray-800 card-shadow-sm'}`}>{i.value}</button>
+                                    })}
+                                </div>
+                                {!isChecking && <button onClick={() => submit(null, orderSelectedIds.map(id => orderItems.find(item => item.id === id).value).join(q.correct.includes(' ') ? ' ' : '') === q.correct)} className="mt-4 px-8 py-3 bg-green-500 text-white font-black text-xl rounded-2xl border-4 border-gray-800 card-shadow btn-bounce">Kiểm Tra</button>}
+                            </div>
+                        )}
+                        {q.type === 'input' && (
+                            <div className="flex flex-col items-center gap-4 max-w-md mx-auto">
+                                <input type="text" value={inputValue} onChange={(e) => setInputValue(e.target.value)} disabled={isChecking} className="w-full p-4 text-center text-3xl font-black bg-gray-50 border-4 border-gray-800 rounded-2xl" />
+                                {!isChecking && <button onClick={() => submit(null, inputValue.toLowerCase().trim() === q.correct.toLowerCase())} className="w-full py-4 bg-blue-500 text-white font-black text-2xl rounded-2xl border-4 border-gray-800 card-shadow">Xác Nhận</button>}
+                            </div>
+                        )}
+                    </div>
+
+                    {feedback && (
+                        <div className={`mt-8 p-6 rounded-3xl border-4 border-gray-800 card-shadow ${feedback.isCorrect ? 'bg-green-100' : 'bg-red-100'}`}>
+                            <p className="text-lg font-bold text-gray-700 mb-6">{feedback.msg}</p>
+                            <button onClick={handleNext} className={`w-full py-4 text-white font-black text-2xl rounded-2xl border-4 border-gray-800 card-shadow-sm ${feedback.isCorrect ? 'bg-green-500' : 'bg-red-500'}`}>Tiếp Theo</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const VocabTab = ({ vocab }) => {
+            const [modalMsg, setModalMsg] = React.useState("");
+
+            const checkPronunciation = (v) => {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (!SpeechRecognition) { setModalMsg("Trình duyệt không hỗ trợ thu âm. Hãy thử Chrome!"); return; }
+                const recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                recognition.onstart = () => speak("Please say the word");
+                recognition.onresult = (e) => {
+                    const transcript = e.results[0][0].transcript.toLowerCase();
+                    if(transcript.includes(v.word.toLowerCase())) {
+                        speak("Excellent!"); confetti({ particleCount: 50, spread: 40, origin: { y: 0.6 } });
+                    } else {
+                        speak("Try again.");
+                        setModalMsg(`Bé vừa đọc là: "${transcript}". Chưa đúng, từ gốc là "${v.word}". Bé thử lại nhé!`);
+                    }
+                };
+                recognition.start();
+            };
+
+            return (
+                <div>
+                    <CustomModal isOpen={!!modalMsg} message={modalMsg} onClose={() => setModalMsg("")} type="error" />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6">
+                        {vocab.map((v, i) => (
+                            <div key={i} className="bg-white border-4 border-gray-800 rounded-3xl p-6 card-shadow text-center flex flex-col items-center">
+                                <div className="text-7xl mb-4">{v.emoji}</div>
+                                <p className="font-black text-2xl text-blue-900 mb-1">{v.word}</p>
+                                <p className="font-bold text-gray-500 mb-6">{v.vi}</p>
+                                <div className="flex gap-4 mt-auto">
+                                    <button onClick={() => speak(v.word)} title="Nghe" className="w-12 h-12 bg-blue-500 text-white rounded-full flex items-center justify-center border-2 border-gray-800 btn-bounce"><i className="fas fa-volume-up"></i></button>
+                                    <button onClick={() => checkPronunciation(v)} title="Luyện đọc" className="w-12 h-12 bg-pink-500 text-white rounded-full flex items-center justify-center border-2 border-gray-800 btn-bounce"><i className="fas fa-microphone"></i></button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const GamesMenu = ({ unit, onBack, onAddPoints }) => {
+            const [activeGame, setActiveGame] = React.useState(null);
+            if (activeGame) return <GameEngine game={activeGame} unit={unit} onBack={() => setActiveGame(null)} onComplete={(pts) => {onAddPoints(pts); setActiveGame(null);}} />;
+            return (
+                <div className="bg-white p-8 rounded-[2rem] border-4 border-gray-800 card-shadow">
+                    <h2 className="text-3xl font-black text-blue-900 mb-6">Trò chơi ôn tập</h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+                        {GAMES_LIST.map(game => (
+                            <button key={game.id} onClick={() => setActiveGame(game)} className={`${game.color} p-6 rounded-3xl border-4 border-gray-800 card-shadow text-white text-left flex flex-col btn-bounce h-40 relative overflow-hidden group`}>
+                                <i className={`fas ${game.icon} absolute -right-4 -bottom-4 text-8xl opacity-20 group-hover:scale-125 transition-transform`}></i>
+                                <h3 className="font-black text-2xl mb-1 relative z-10">{game.name}</h3>
+                                <p className="font-semibold text-white/90 relative z-10">{game.desc}</p>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        const UnitDetail = ({ unit, onComplete, onBack }) => {
+            const [tab, setTab] = React.useState("vocab");
+            const [testScoreModal, setTestScoreModal] = React.useState(null);
+            
+            const tabs = [
+                { id: 'vocab', label: 'Từ vựng', icon: 'fa-book-open' },
+                { id: 'sentences', label: 'Mẫu câu', icon: 'fa-comments' },
+                { id: 'mindmap', label: 'Sơ đồ tư duy', icon: 'fa-sitemap' },
+                { id: 'games', label: 'Trò chơi', icon: 'fa-gamepad' },
+                { id: 'quiz', label: 'Bài Kiểm Tra (20 Câu)', icon: 'fa-tasks' }
+            ];
+
+            const handleTestComplete = (score) => {
+                onComplete(score);
+                setTestScoreModal(`Chúc mừng bé! Điểm bài thi là: ${score}/100 điểm. Bé đã nhận được ${score} ngôi sao!`);
+                setTab('vocab');
+            };
+
+            return (
+                <div className="max-w-6xl mx-auto mb-10">
+                    <CustomModal isOpen={!!testScoreModal} message={testScoreModal} onClose={() => setTestScoreModal(null)} type="info" />
+                    
+                    <div className="flex items-center gap-4 mb-6 bg-white p-4 rounded-3xl border-4 border-gray-800 card-shadow inline-flex">
+                        <button onClick={onBack} className="w-12 h-12 bg-gray-100 rounded-full border-2 border-gray-800 flex items-center justify-center text-xl font-black hover:bg-gray-200 transition"><i className="fas fa-arrow-left"></i></button>
+                        <h2 className="text-3xl sm:text-4xl font-black text-blue-900 pr-4">{unit.title}</h2>
+                    </div>
+
+                    <div className="flex gap-3 mb-8 overflow-x-auto pb-4 no-scrollbar">
+                        {tabs.map(t => (
+                            <button key={t.id} onClick={() => setTab(t.id)} 
+                                className={`whitespace-nowrap px-6 py-4 rounded-2xl font-black text-xl border-4 border-gray-800 flex items-center gap-3 transition 
+                                ${tab === t.id ? (t.id === 'quiz' ? 'bg-red-400 text-white' : 'bg-yellow-400') + ' card-shadow translate-y-0' : 'bg-white hover:bg-gray-50 card-shadow-sm -translate-y-1'}`}>
+                                <i className={`fas ${t.icon} text-2xl`}></i> {t.label}
+                            </button>
+                        ))}
+                    </div>
+
+                    <div className="min-h-[400px]">
+                        {tab === 'vocab' && <VocabTab vocab={unit.vocab} />}
+                        {tab === 'sentences' && (
+                            <div className="space-y-4 max-w-4xl">
+                                {unit.sentences.map((s, i) => (
+                                    <div key={i} className="bg-white border-4 border-gray-800 rounded-2xl p-6 card-shadow flex items-center justify-between hover:scale-[1.02] transition">
+                                        <div><p className="font-black text-2xl text-blue-900 mb-2">{s.en}</p><p className="font-bold text-xl text-gray-500">{s.vi}</p></div>
+                                        <button onClick={() => speak(s.en)} className="w-16 h-16 bg-pink-500 text-white rounded-2xl border-4 border-gray-800 btn-bounce"><i className="fas fa-volume-up text-3xl"></i></button>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {tab === 'mindmap' && <MindmapTab unit={unit} />}
+                        {tab === 'games' && <GamesMenu unit={unit} onAddPoints={onComplete} onBack={() => setTab('vocab')} />}
+                        {tab === 'quiz' && <TestEngine unit={unit} onComplete={handleTestComplete} onBack={() => setTab('vocab')} />}
+                    </div>
+                </div>
+            );
+        };
+
+        const ShopView = ({ points, inventory, onBuy }) => (
+            <div className="max-w-4xl mx-auto bg-white p-8 rounded-[2rem] border-4 border-gray-800 card-shadow">
+                <h2 className="text-4xl font-black text-purple-900 mb-2 text-center">Cửa hàng phần thưởng</h2>
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-6 mt-8">
+                    {SHOP_ITEMS.map(item => {
+                        const isOwned = inventory.includes(item.id);
+                        const canAfford = points >= item.price;
+                        return (
+                            <div key={item.id} className={`${item.color} p-6 rounded-3xl border-4 border-gray-800 card-shadow text-center flex flex-col`}>
+                                <div className="text-7xl mb-6 mt-4 drop-shadow-md">{item.icon}</div>
+                                <h3 className="font-black text-xl mb-4 text-gray-800">{item.name}</h3>
+                                <div className="mt-auto">
+                                    {isOwned ? <div className="bg-green-500 text-white font-black py-3 rounded-xl border-4 border-gray-800">Đã sở hữu <i className="fas fa-check"></i></div> : (
+                                        <button onClick={() => onBuy(item)} disabled={!canAfford} className={`w-full py-3 rounded-xl font-black border-4 border-gray-800 btn-bounce text-xl flex items-center justify-center gap-2 ${canAfford ? 'bg-white text-gray-800' : 'bg-gray-300 text-gray-500 cursor-not-allowed opacity-70'}`}>
+                                            {item.price} <i className="fas fa-star text-yellow-500"></i>
+                                        </button>
+                                    )}
+                                </div>
+                            </div>
+                        );
+                    })}
+                </div>
+            </div>
+        );
+
+        const App = () => {
+            const [view, setView] = React.useState("home");
+            const [selectedUnit, setSelectedUnit] = React.useState(null);
+            const [points, setPoints] = React.useState(() => parseInt(localStorage.getItem('kb_points') || 100));
+            const [inventory, setInventory] = React.useState(() => JSON.parse(localStorage.getItem('kb_inventory') || '[]'));
+
+            const addPoints = (amount) => { setPoints(p => { const np = p + amount; localStorage.setItem('kb_points', np); return np; }); };
+            const handleBuyItem = (item) => {
+                if (points >= item.price && !inventory.includes(item.id)) {
+                    setPoints(points - item.price);
+                    const newInv = [...inventory, item.id];
+                    setInventory(newInv);
+                    localStorage.setItem('kb_points', points - item.price);
+                    localStorage.setItem('kb_inventory', JSON.stringify(newInv));
+                    confetti({ particleCount: 100, spread: 60, origin: { y: 0.6 } });
+                }
+            };
+
+            return (
+                <div className="min-h-screen p-4 md:p-8 pb-24">
+                    <header className="max-w-6xl mx-auto flex justify-between items-center mb-10 bg-white p-4 border-4 border-gray-800 rounded-[2rem] card-shadow sticky top-4 z-50">
+                        <button onClick={() => {setView("home"); setSelectedUnit(null);}} className="text-2xl sm:text-4xl font-black text-blue-900 italic btn-bounce flex items-center gap-3">
+                            <div className="w-12 h-12 bg-pink-500 rounded-full flex items-center justify-center text-white not-italic text-lg border-2 border-gray-800 shadow-inner">KB</div>
+                            <span><span className="text-pink-600">KID'S</span> BOX 2</span>
+                        </button>
+                        <div className="flex gap-4 items-center">
+                            <div className="text-xl sm:text-3xl font-black text-yellow-700 bg-yellow-100 px-6 py-2 rounded-full border-4 border-yellow-400 card-shadow-sm flex items-center gap-2">
+                                <i className="fas fa-star text-yellow-500 animate-pulse"></i> {points}
+                            </div>
+                            <button onClick={() => setView(view === "shop" ? "home" : "shop")} className={`p-3 rounded-full border-4 border-gray-800 btn-bounce card-shadow-sm w-14 h-14 flex items-center justify-center text-2xl ${view === 'shop' ? 'bg-purple-500 text-white' : 'bg-purple-100 text-purple-700'}`}>
+                                <i className={`fas ${view === 'shop' ? 'fa-times' : 'fa-store'}`}></i>
+                            </button>
+                        </div>
+                    </header>
+                    <main className="max-w-6xl mx-auto">
+                        {view === "home" && (
+                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
+                                {db.units.map(u => (
+                                    <div key={u.id} onClick={() => { setSelectedUnit(u); setView("unit"); window.scrollTo(0,0); }} className={`${u.color} p-6 rounded-[2rem] text-white card-shadow cursor-pointer hover:-translate-y-2 transition-transform duration-300 border-4 border-gray-800 h-56 flex flex-col relative overflow-hidden group`}>
+                                        <div className="absolute -right-4 -top-4 w-32 h-32 bg-white opacity-20 rounded-full group-hover:scale-150 transition-transform duration-700"></div>
+                                        <div className="flex justify-between items-start relative z-10"><h2 className="text-2xl font-black bg-white/20 px-4 py-2 rounded-xl border-2 border-white/30 backdrop-blur-sm">Unit {u.id}</h2></div>
+                                        <div className="mt-auto relative z-10"><p className="text-3xl font-black leading-tight drop-shadow-lg">{u.title}</p></div>
+                                    </div>
+                                ))}
+                            </div>
+                        )}
+                        {view === "unit" && selectedUnit && <UnitDetail unit={selectedUnit} onComplete={addPoints} onBack={() => setView("home")} />}
+                        {view === "shop" && <ShopView points={points} inventory={inventory} onBuy={handleBuyItem} />}
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
